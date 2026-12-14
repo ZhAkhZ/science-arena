@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060d">
+<title>Science Arena: учебник, в который играют</title>
+<meta name="description" content="Дуэль четырёх наук: математика, физика, химия, биология. Играй с другом по коду комнаты или вдвоём за одним компьютером.">
+<meta property="og:title" content="Science Arena: учебник, в который играют">
+<meta property="og:description" content="Дуэль четырёх наук. Создай комнату, скинь другу ссылку и играйте прямо в браузере.">
+<meta property="og:image" content="https://zhakhz.github.io/science-arena/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+html, body { margin: 0; height: 100%; background: #05060d; color: #dfe8ff; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 38%, #14204a, #05060d 70%); text-align: center; padding: 20px; transition: opacity .35s; }
+#load h1 { margin: 0; font-size: clamp(30px, 6vw, 64px); letter-spacing: .04em; color: #fff; text-shadow: 0 4px 0 #2b4fa8; }
+#load .sub { color: #9fc4ff; font-size: 17px; line-height: 1.5; }
+#load .sub b { color: #fff; }
+#load .who { width: min(640px, 88vw); image-rendering: pixelated; border-bottom: 2px solid #2b4fa8; }
+#load .names { display: grid; grid-template-columns: repeat(4, 1fr); width: min(640px, 88vw); margin-top: -10px; font-weight: 700; font-size: 14px; }
+#load .bar { width: min(460px, 78vw); height: 12px; border: 2px solid #ffbf5a; padding: 2px; }
+#load .bar i { display: block; height: 100%; width: 0; background: #ffbf5a; transition: width .15s; }
+#load .tip { max-width: 560px; color: #8d9cc0; font-size: 15px; line-height: 1.5; min-height: 46px; }
+#load button { font: inherit; font-size: 22px; font-weight: 700; padding: 12px 34px; border: 0; background: #ffbf5a; color: #1a1430; cursor: pointer; display: none; }
+#load button:hover { background: #ffd58f; }
+#turn { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #05060d; font-size: 22px; font-weight: 700; text-align: center; padding: 20px; }
+#turn i { width: 54px; height: 96px; border: 5px solid #ffbf5a; border-radius: 10px; animation: turn 1.8s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { body.touch.playing #turn { display: flex; } }
+/* an iPhone has no full screen for a page: a page that is longer than the screen can be pulled, and Safari hides its bars */
+html.pull { height: auto; overflow: visible auto; touch-action: pan-y; }
+html.pull body { height: calc(100vh + 500px); overflow: visible; touch-action: pan-y; }
+html.pull #canvas { position: fixed !important; left: 0 !important; top: 0 !important; touch-action: none; }
+#swipe { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(5, 6, 13, .88); font-size: 21px; font-weight: 700; text-align: center; padding: 14px; touch-action: pan-y; }
+#swipe i { width: 0; height: 0; border: 22px solid transparent; border-bottom: 30px solid #ffbf5a; animation: up 1s ease-in-out infinite; }
+@keyframes up { 0% { transform: translateY(26px); opacity: .2; } 70%, 100% { transform: translateY(-14px); opacity: 1; } }
+#swipe small { font-weight: 400; font-size: 14px; line-height: 1.45; color: #9fb0d8; max-width: 520px; }
+#swipe small b { color: #fff; }
+#swipe button { font: inherit; font-size: 15px; padding: 9px 22px; border: 1px solid #ffbf5a; background: none; color: #ffbf5a; }
+@media (orientation: portrait) { #swipe { visibility: hidden; } }
+#load .home { display: none; font-size: 13px; line-height: 1.4; color: #9fc4ff; max-width: 560px; }
+#load .home b, #load .home a { color: #ffbf5a; }
+/* a phone on its side is low: everything that is not needed goes away */
+@media (max-height: 520px) { #load { gap: 8px; padding: 8px; } #load h1 { font-size: 30px; } #load .sub { font-size: 13px; line-height: 1.3; } #load .who { width: min(330px, 60vw); } #load .names { width: min(330px, 60vw); margin-top: -2px; font-size: 11px; } #load .tip { min-height: 20px; font-size: 13px; } #load button { padding: 9px 40px; } }
+#load .err { color: #ff9a88; white-space: pre-line; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Этот браузер не умеет показывать игру.</canvas>
+<div id="load">
+	<h1>SCIENCE ARENA</h1>
+	<div class="sub"><b>Учебник, в который играют.</b><br>4 науки, 35 законов и ни одного теста: законы и есть правила боя.</div>
+	<img class="who" src="heroes.png" alt="Ньютон, Пифагор, безумный химик и чумной доктор">
+	<div class="names"><span style="color:#ffd15a">ФИЗИКА</span><span style="color:#b79bff">МАТЕМАТИКА</span><span style="color:#8df59a">ХИМИЯ</span><span style="color:#ff8ab4">БИОЛОГИЯ</span></div>
+	<div class="bar"><i id="bar"></i></div>
+	<div class="tip" id="tip">Загрузка, в первый раз около 22 МБ…</div>
+	<button id="go">ИГРАТЬ</button>
+	<div class="home" id="home"></div>
+	<div class="err" id="err"></div>
+</div>
+<div id="turn"><i></i>Поверни телефон боком</div>
+<div id="swipe"><i></i>Проведи пальцем вверх: игра станет больше<small>Ещё лучше: <b>Поделиться</b> → <b>На экран «Домой»</b>. С иконки игра открывается на весь экран.</small><button id="asis">Играть так</button></div>
+<noscript>Включи JavaScript, без него игра не работает.</noscript>
+<script>
+// a new build has a new number, so the browser never mixes an old file with a new one
+const BUILD = '12141530';
+const realFetch = window.fetch;
+window.fetch = (what, opt) => realFetch(typeof what === 'string' && /^index\.(pck|wasm)$/.test(what) ? what + '?v=' + BUILD : what, opt);
+</script>
+<script>
+// fingers instead of a mouse: the game shows its buttons from the first moment
+window.TOUCH = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
+if (window.TOUCH) {
+	document.body.classList.add('touch');
+	// a phone has three dots where a computer has one: more than 1.6 million of them only heat it
+	const real = window.devicePixelRatio || 1;
+	const ratio = () => Math.max(1, Math.min(real, Math.sqrt(1.6e6 / (innerWidth * innerHeight))));
+	try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: ratio }); } catch (e) {}
+	document.addEventListener('contextmenu', (e) => e.preventDefault());
+	for (const g of ['gesturestart', 'dblclick']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
+}
+// the whole screen, on its side. Safari on an iPhone cannot do it, then the page stays as it is
+function wholeScreen() {
+	if (!window.TOUCH) return;
+	const el = document.documentElement, go = el.requestFullscreen || el.webkitRequestFullscreen;
+	if (!go || document.fullscreenElement) return;
+	try { Promise.resolve(go.call(el, { navigationUI: 'hide' })).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+}
+// ------------------------------------------------ an iPhone: no full screen, so help the person to get one
+const IPHONE = window.TOUCH && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen;
+function iphone() {
+	if (!IPHONE) return;
+	const home = document.getElementById('home'), box = document.getElementById('swipe');
+	home.style.display = 'block';
+	if (window.top !== window) {      // inside another site the page cannot be pulled
+		home.innerHTML = 'iPhone: игра крупнее на отдельной странице. <a href="https://zhakhz.github.io/science-arena/" target="_blank" rel="noopener"><b>Открыть</b></a>';
+		return;
+	}
+	home.innerHTML = 'iPhone, весь экран: <b>Поделиться</b> → <b>На экран «Домой»</b>, потом открой игру с иконки.';
+	document.documentElement.classList.add('pull');
+	const side = () => innerWidth > innerHeight, full = () => innerHeight > Math.min(screen.width, screen.height) * 0.93;
+	let done = false, from = 0;
+	const look = () => {
+		if (!side()) done = false;        // turned: the bars are back, ask again
+		box.style.display = !done && side() && !full() && document.body.classList.contains('playing') ? 'flex' : 'none';
+	};
+	const enough = () => { done = true; look(); };
+	document.getElementById('asis').onclick = enough;
+	box.addEventListener('touchstart', () => { from = scrollY; }, { passive: true });
+	box.addEventListener('touchend', () => setTimeout(() => { if (Math.abs(scrollY - from) > 30) enough(); }, 700), { passive: true });
+	addEventListener('resize', () => setTimeout(look, 250));
+	new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+}
+iphone();
+</script>
+<script>
+// nobody looks at the page: no music from a tab that is hard to find
+const sounds = [];
+const RealAudio = window.AudioContext || window.webkitAudioContext;
+if (RealAudio) window.AudioContext = class extends RealAudio { constructor(...a) { super(...a); sounds.push(this); } };
+document.addEventListener('visibilitychange', () => sounds.forEach((c) => document.hidden ? c.suspend() : c.resume()));
+</script>
+<script src="peerjs.min.js"></script>
+<script src="net.js?v=12141530"></script>
+<script src="index.js"></script>
+<script>
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15038124,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const $ = (id) => document.getElementById(id);
+CONFIG.onProgress = (now, all) => { if (all > 0) $('bar').style.width = Math.min(100, now / all * 100) + '%'; };
+const engine = new Engine(CONFIG);
+const fail = (e) => { $('err').textContent = 'Игра не запустилась: ' + (e && e.message ? e.message : e) + '\nПопробуй свежий Chrome, Edge или Firefox '+ (window.TOUCH ? 'и обнови телефон.' : 'на компьютере.'); };
+const tips = window.TOUCH ? ['Левый палец ходит, правый бьёт.', 'Нажми кнопку: герой целится сам. Держи и тяни: целишься ты.', 'Прыгни в книгу, собери снаряжение в лаборатории, докажи закон в бою.', 'Один и тот же приём враг чувствует всё слабее. Чередуй!', 'Играть с другом: «По сети», создай комнату и отправь ему ссылку.'] : ['Прыгни в книгу, собери снаряжение в лаборатории, докажи закон в бою.', 'Первый игрок: клавиатура и мышь. Второй: геймпад или стрелки на той же клавиатуре.', 'Один и тот же приём враг чувствует всё слабее. Чередуй!', 'Играть с другом: «По сети», создай комнату и скинь ему ссылку.', 'Заряд ульты математика и есть его шанс на джекпот.', 'Раз за раунд у героя есть особая способность со своей катсценой: кнопка G.'];
+let n = 0;
+const turn = setInterval(() => { $('tip').textContent = tips[n++ % tips.length]; }, 3200);
+if (SA.room()) $('tip').textContent = 'Друг зовёт в комнату ' + SA.room().toUpperCase() + '. Загружаю…';
+// tests on my own computer: ?args=--nettest=host,--ru
+const extra = location.hostname === 'localhost' ? (new URLSearchParams(location.search).get('args') || '').split(';').filter(Boolean) : [];
+if (extra.length) extra.unshift('--');
+const lost = Engine.getMissingFeatures({ threads: false });
+if (lost.length) fail('не хватает: ' + lost.join(', '));
+else Promise.all([engine.init('index'), engine.preloadFile('index.pck')]).then(() => {
+	clearInterval(turn);
+	$('bar').style.width = '100%';
+	$('tip').textContent = SA.room() ? 'Друг зовёт в комнату ' + SA.room().toUpperCase() + ': кнопка будет в меню.' : ''+ (window.TOUCH ? 'Телефон держи боком.' : 'Со звуком интереснее.');
+	$('go').style.display = 'block';
+	$('go').focus();
+	if (extra.length) setTimeout(() => $('go').click(), 300);
+	$('go').onclick = () => {
+		wholeScreen();
+		document.body.classList.add('playing');
+		$('go').disabled = true;
+		engine.start({ args: ['--main-pack', 'index.pck'].concat(extra) }).then(() => {
+			$('load').style.opacity = 0;
+			setTimeout(() => { $('load').remove(); $('canvas').focus(); }, 350);
+		}, fail);
+	};
+}, fail);
+</script>
+</body>
+</html>
+
